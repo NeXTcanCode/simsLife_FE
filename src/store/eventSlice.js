@@ -1,0 +1,13 @@
+import {createSlice,createAsyncThunk} from '@reduxjs/toolkit';
+import api from '../api/axiosClient';
+import {errorMessage,statusReducers} from './request';
+import {mergeSims} from './simSlice';
+const make=(name,fn)=>createAsyncThunk('events/'+name,async(arg,{dispatch,rejectWithValue})=>{try{const data=await fn(arg);if(data.sims)dispatch(mergeSims(data.sims));return data;}catch(e){return rejectWithValue(errorMessage(e));}});
+export const fetchHistory=make('history',async(params={})=> (await api.get('/events',{params})).data);
+export const submitEvent=make('submit',async v=>(await api.post('/events',v)).data);
+export const fetchRandomEvent=make('random',async v=>(await api.post('/events/random',v||{})).data);
+export const submitIntervention=make('intervene',async({id,...v})=>(await api.post('/events/'+id+'/intervene',v)).data);
+export const editEvent=make('edit',async({id,eventText})=>(await api.put('/events/'+id,{eventText})).data);
+export const deleteEvent=make('delete',async id=>(await api.delete('/events/'+id)).data);
+const slice=createSlice({name:'events',initialState:{hasNext:false,historyPage:null,feed:[],pendingIntervention:null,proposal:null,status:'idle',error:null},reducers:{dismiss(s){s.proposal=null;}},extraReducers:b=>{statusReducers(b,[fetchHistory,submitEvent,fetchRandomEvent,submitIntervention,editEvent,deleteEvent]);b.addCase(fetchHistory.fulfilled,(s,a)=>{s.feed=a.payload.logs;s.hasNext=a.payload.hasNext;s.historyPage=a.payload.page;}).addCase(submitEvent.fulfilled,(s,a)=>{s.hasNext=false;s.historyPage=null;s.feed.unshift(a.payload.log);s.feed=s.feed.slice(0,9);s.proposal=null;}).addCase(fetchRandomEvent.fulfilled,(s,a)=>{s.proposal=a.payload;}).addCase(submitIntervention.fulfilled,(s,a)=>{const i=s.feed.findIndex(x=>x._id===a.payload.log._id);if(i>=0)s.feed[i]=a.payload.log;});b.addCase(editEvent.fulfilled,(s,a)=>{const i=s.feed.findIndex(x=>x._id===a.payload.log._id);if(i>=0)s.feed[i]=a.payload.log;}).addCase(deleteEvent.fulfilled,(s,a)=>{s.feed=s.feed.filter(x=>x._id!==a.payload.id);s.hasNext=false;});b.addMatcher(a=>a.type.startsWith('events/')&&a.type.endsWith('/fulfilled'),s=>{s.status='ready';});}});
+export const {dismiss}=slice.actions;export default slice.reducer;

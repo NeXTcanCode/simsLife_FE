@@ -1,0 +1,12 @@
+import {createSlice,createAsyncThunk} from '@reduxjs/toolkit';
+import api from '../api/axiosClient';
+import {errorMessage,statusReducers} from './request';
+const make=(name,fn)=>createAsyncThunk('sims/'+name,async(arg,{rejectWithValue})=>{try{return await fn(arg);}catch(e){return rejectWithValue(errorMessage(e));}});
+export const fetchSims=make('fetch',async()=> (await api.get('/sims')).data);
+export const createSim=make('create',async v=>(await api.post('/sims',v)).data);
+export const updateSim=make('update',async({id,...v})=>(await api.put('/sims/'+id,v)).data);
+export const deleteSim=make('delete',async id=>{await api.delete('/sims/'+id);return id;});
+export const addRelationship=make('relationship',async({id,...v})=>(await api.post('/sims/'+id+'/relationships',v)).data);
+const replace=(s,sim)=>{const i=s.sims.findIndex(x=>x._id===sim._id);if(i>=0)s.sims[i]=sim;};
+const slice=createSlice({name:'sims',initialState:{sims:[],selectedSimId:null,status:'idle',error:null},reducers:{selectSim(s,a){s.selectedSimId=a.payload;},mergeSims(s,a){a.payload.forEach(x=>replace(s,x));}},extraReducers:b=>{statusReducers(b,[fetchSims,createSim,updateSim,deleteSim,addRelationship]);b.addCase(fetchSims.fulfilled,(s,a)=>{s.sims=a.payload;}).addCase(createSim.fulfilled,(s,a)=>{s.sims.unshift(a.payload);}).addCase(updateSim.fulfilled,(s,a)=>replace(s,a.payload)).addCase(addRelationship.fulfilled,(s,a)=>replace(s,a.payload)).addCase(deleteSim.fulfilled,(s,a)=>{s.sims=s.sims.filter(x=>x._id!==a.payload);});b.addMatcher(a=>a.type.startsWith('sims/')&&a.type.endsWith('/fulfilled'),s=>{s.status='ready';});}});
+export const {selectSim,mergeSims}=slice.actions;export default slice.reducer;
