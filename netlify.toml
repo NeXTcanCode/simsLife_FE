@@ -1,0 +1,6 @@
+[build]
+  command = "vite build"
+  publish = "dist"
+
+[build.environment]
+  VITE_API_URL = "https://simslife-be.onrender.com/api"
