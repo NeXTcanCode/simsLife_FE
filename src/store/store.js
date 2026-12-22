@@ -5,6 +5,7 @@ import sims from './simSlice';
 import events from './eventSlice';
 
 const messages = {
+  'sims/refreshProfile': 'Current life summary refreshed.',
   'events/personal': 'Personal update recorded.',
   'events/edit': 'Journal entry updated.',
   'events/delete': 'Journal entry deleted.',
